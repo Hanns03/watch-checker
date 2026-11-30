@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Watch Checker</title>
+<meta name="theme-color" content="#111417">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Watch Checker">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+/* Watch Checker: a calm bench instrument. Dark dial panel for tapping, plain cards for results.
+   Colours: graphite dial, sapphire accent. Charts: blue = worn, orange = stored overnight, grey = mixed. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f2f1ed,#0b0c0e);--card:light-dark(#ffffff,#16191d);--ink:light-dark(#17191c,#eceef0);--mute:light-dark(#5d636a,#9ca3ab);--line:light-dark(#dddbd5,#272b31);
+  --dial:#111417;--dial2:#1b1f24;--dink:#eef1f4;--dmute:#9aa3ad;--dacc:#5aa8ff;--acc:light-dark(#1f62c9,#5aa8ff);
+  --worn:light-dark(#257de0,#338ced);--stored:light-dark(#f47230,#e76624);--other:light-dark(#8a9099,#6f7680);--warnbg:#a3361a;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(74px + var(--sab))}
+.appbar{position:sticky;top:0;z-index:5;background:var(--dial);color:var(--dink);padding:calc(10px + var(--sat)) 16px 10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.appbar h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em;flex:1 1 auto}
+.appbar select{font:inherit;font-size:16px;background:var(--dial2);color:var(--dink);border:1px solid #333a42;border-radius:10px;padding:8px 10px;min-height:42px;max-width:62vw}
+main{max-width:760px;margin:0 auto;padding:12px 14px 20px}
+.view{display:flex;flex-direction:column;gap:14px}
+h2{font-size:22px;line-height:1.15;margin:0 0 10px;font-weight:700;letter-spacing:-.01em}
+h3{font-size:17px;margin:14px 0 6px}
+p{margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.fine{font-size:14px;color:var(--mute)}
+.banner{background:var(--warnbg);color:#fff;border-radius:14px;padding:12px 14px;font-size:15px}
+.banner .btn{margin-top:8px}
+.note{background:light-dark(#e8f0fb,#14243a);border-radius:14px;padding:12px 14px;font-size:15px}
+
+.panel{background:var(--dial);color:var(--dink);border-radius:22px;padding:16px}
+.lastchk{font-size:15px;color:#c3cad2;margin:0}
+.ctime{font-weight:700;font-size:clamp(64px,19vw,112px);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.03em;margin-top:14px}
+.ctime .cs{color:var(--dmute)}.ctime .ct{font-size:.42em;color:var(--dmute);letter-spacing:0}
+.cbar{height:8px;border-radius:4px;background:var(--dial2);margin-top:12px;overflow:hidden}
+.cfill{height:100%;width:0;background:var(--dacc)}
+.cnext{font-size:15px;color:var(--dmute);margin:8px 0 14px}
+.tap{width:100%;min-height:150px;border-radius:20px;border:2px solid var(--dacc);background:var(--dial2);color:var(--dink);font-weight:500;font-size:17px;line-height:1.3;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.tap-big{font-weight:700;font-size:46px;color:var(--dacc);line-height:1}
+.tap:focus-visible{outline:3px solid var(--dacc);outline-offset:3px}
+.tap.hit{animation:hit .35s ease-out}
+@keyframes hit{from{background:var(--dacc);color:#06121f}to{background:var(--dial2)}}
+.tapres{margin-top:14px;background:var(--dial2);border-radius:16px;padding:16px}
+.tap-off{font-weight:700;font-size:28px;margin:0 0 6px;line-height:1.15}
+.tapres .cap{color:#c3cad2;font-size:15px}
+.minute-adj{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0;color:var(--dmute);font-size:15px}
+.minute-adj>span{flex-basis:100%}
+.minute-adj b{font-size:20px;color:var(--dink);font-variant-numeric:tabular-nums;min-width:4.5em;text-align:center}
+fieldset{border:0;padding:0;margin:14px 0 6px}
+legend{font-weight:600;font-size:16px;margin-bottom:8px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chip span{display:inline-flex;align-items:center;min-height:46px;padding:0 16px;border-radius:23px;border:1px solid #3a424b;font-size:16px;color:var(--dink);cursor:pointer}
+.chip input:checked+span{background:var(--dacc);border-color:var(--dacc);color:#06121f;font-weight:600}
+.chip input:focus-visible+span{outline:3px solid var(--dacc);outline-offset:2px}
+.hint{font-size:14px;color:#c3cad2;margin:8px 0 0}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;margin:12px 0 4px}
+.chk input{width:22px;height:22px;margin:0;flex:none}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn{font:600 16px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.panel .btn.primary{background:var(--dacc);border-color:var(--dacc);color:#06121f}
+.panel .btn.ghost{background:transparent;color:var(--dink);border-color:#3a424b}
+.btn.ghost{background:transparent}
+.btn.small{min-height:40px;padding:0 14px;font-size:15px}
+.btn.danger{color:light-dark(#b4441f,#ff8a63);border-color:currentColor;background:transparent}
+.banner .btn{background:#fff;color:#7a2511;border-color:#fff}
+.status{min-height:1.4em;margin:10px 2px 0;font-size:15px}
+.panel .status{color:var(--dink);font-weight:500}
+.status .btn{margin-left:8px;vertical-align:middle}
+
+.hero{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.hero .big{font-size:clamp(44px,13vw,64px);font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.hero .unit{font-size:17px;color:var(--mute);font-weight:500}
+.hero-sub{margin:8px 0 0;font-size:16px}
+.tip{margin:12px 0 0;font-size:16px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin:-2px 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px}
+.legend i.dot{width:10px;height:10px;border-radius:50%}
+.fig{position:relative;height:250px;touch-action:pan-y}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig .tipbox{position:absolute;z-index:2;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:7px 9px;border-radius:9px;max-width:220px;box-shadow:0 6px 18px -8px #0008}
+.cap{font-size:14px;color:var(--mute);margin:8px 0 0}
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar{display:grid;grid-template-columns:6.4em minmax(0,1fr) 5.4em;align-items:center;gap:8px}
+.bar .lab{font-weight:600;line-height:1.2;font-size:15px}
+.bar .lab small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.bar .trk{position:relative;height:24px;background:light-dark(#efeee9,#21252b);border-radius:6px}
+.bar .zero{position:absolute;top:-4px;bottom:-4px;left:50%;width:2px;background:var(--mute);opacity:.55}
+.bar .fill{position:absolute;top:4px;bottom:4px;border-radius:4px}
+.bar .whisk{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--ink);opacity:.55}
+.bar .val{text-align:right;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.1}
+.bar .val small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.axis{display:grid;grid-template-columns:6.4em minmax(0,1fr) 5.4em;gap:8px;font-size:12px;color:var(--mute)}
+.axis div{display:flex;justify-content:space-between}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-weight:500;color:var(--mute);text-align:left;font-size:12px;padding:6px 6px;border-bottom:1px solid var(--line)}
+td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.empty{color:var(--mute)}
+.loglist{list-style:none;margin:0;padding:0}
+.loglist li{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"when off" "since rm";gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.lr-when{grid-area:when;font-weight:600;font-size:15px}
+.lr-off{grid-area:off;text-align:right;font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
+.lr-since{grid-area:since;font-size:14px;color:var(--ink)}
+.loglist .btn{grid-area:rm;justify-self:end}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.fld{display:flex;flex-direction:column;gap:5px;font-size:14px;color:var(--mute);min-width:130px;flex:1 1 140px}
+.fld input{font:inherit;font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;width:100%}
+.wlist{list-style:none;margin:0 0 12px;padding:0}
+.wlist li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.wlist li div{display:flex;flex-direction:column}
+.wlist li span{font-size:14px;color:var(--mute)}
+ol.steps{padding-left:22px;margin:0 0 8px}ol.steps li{margin-bottom:6px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(3,1fr);background:light-dark(#fbfaf7f0,#101215f0);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + var(--sab))}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;justify-content:center;color:var(--mute);text-decoration:none;font-size:12px;font-weight:600;border-radius:12px}
+.tabs a svg{width:26px;height:26px}
+.tabs a[aria-current=page]{color:var(--acc)}
+.tabs a:focus-visible{outline:3px solid var(--acc)}
+@media (prefers-reduced-motion:reduce){.tap.hit{animation:none}}
+</style>
+</head>
+<body>
+<header class="appbar">
+  <h1>Watch Checker</h1>
+  <label><span class="vh" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Watch</span><select id="watchSel" aria-label="Watch"></select></label>
+</header>
+
+<main>
+  <!-- CHECK -->
+  <section class="view" id="v-check">
+    <div class="banner" id="installTip" hidden>To keep your checks safe, open this in Safari, tap Share, then Add to Home Screen (leave Open as Web App on), and from then on always use the Home Screen icon. Checks saved here, in a browser tab, are kept separately and can be lost.</div>
+    <div class="note" id="backupTip" hidden><span id="backupTipText"></span><br><button class="btn small" type="button" id="backupNow">Back up to OneDrive</button></div>
+
+    <section class="panel" aria-label="Clock check">
+      <p class="lastchk" id="lastChk"></p>
+      <div class="ctime" aria-hidden="true"><span id="cHM">--:--</span><span class="cs" id="cS">:--</span><span class="ct" id="cT">.-</span></div>
+      <div class="cbar" aria-hidden="true"><div class="cfill" id="cFill"></div></div>
+      <p class="cnext" id="cNext">&nbsp;</p>
+      <button type="button" class="tap" id="tapBtn"><span class="tap-big">Tap</span><span>as your second hand passes 12</span></button>
+
+      <div class="tapres" id="tapRes" hidden>
+        <p class="tap-off" id="tapOff"></p>
+        <p class="cap" id="tapInfo"></p>
+        <div class="minute-adj">
+          <span>Your watch showed</span>
+          <button type="button" class="btn small ghost" id="mMinus" aria-label="One minute earlier">&minus;</button>
+          <b id="mShown"></b>
+          <button type="button" class="btn small ghost" id="mPlus" aria-label="One minute later">+</button>
+        </div>
+        <fieldset id="condBox"><legend id="condQ">Since your last check, the watch was:</legend><div class="chips" id="chips"></div></fieldset>
+        <fieldset id="nextBox"><legend>How will you store it tonight?</legend><div class="chips" id="nextChips"></div><p class="hint" id="nextHint"></p></fieldset>
+        <label class="chk"><input type="checkbox" id="newRun"> I've set the watch since the last check, so start a new run</label>
+        <div class="actions">
+          <button type="button" class="btn primary" id="cSave">Save</button>
+          <button type="button" class="btn ghost" id="cRedo">Redo</button>
+        </div>
+      </div>
+      <p class="status" id="cMsg" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <h2 id="soFarTitle">So far</h2>
+      <p class="hero-sub" id="soFar"></p>
+      <a class="btn" href="#history">See history and graphs</a>
+    </section>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="view" id="v-history" hidden>
+    <section class="card">
+      <h2 id="hTitle">How it's running</h2>
+      <div id="hHero"></div>
+      <p class="tip" id="hTip"></p>
+      <p class="fine" id="hFine"></p>
+      <p class="empty" id="hEmpty">Your results appear here after your second check.</p>
+    </section>
+    <section class="card" id="cardA">
+      <h2>Ahead or behind, over time</h2>
+      <div class="legend"><span><i style="background:var(--worn)"></i>Worn</span><span><i style="background:var(--stored)"></i>Stored overnight</span><span><i style="background:var(--other)"></i>Mixed</span></div>
+      <div class="fig" id="figA"><svg id="svgA" role="img" aria-label="How far ahead or behind the watch was at each check"></svg></div>
+      <p class="cap">Each dot is a check. A line climbing means the watch was gaining; falling means losing. Tap a dot for details.</p>
+    </section>
+    <section class="card" id="cardB">
+      <h2>Seconds a day, by position</h2>
+      <div class="bars" id="barsB"></div>
+      <p class="cap">Bars to the right of the line mean it runs fast in that position, to the left slow. The thin line shows how precise each figure is so far.</p>
+    </section>
+    <section class="card" id="cardC">
+      <h2>Every day and night</h2>
+      <div class="legend"><span><i class="dot" style="background:var(--worn)"></i>Worn</span><span><i class="dot" style="background:var(--stored)"></i>Stored overnight</span><span><i class="dot" style="background:var(--other)"></i>Mixed</span></div>
+      <div class="fig" id="figC"><svg id="svgC" role="img" aria-label="Seconds a day for each gap between checks"></svg></div>
+      <p class="cap">Each dot is one day on the wrist or one night in storage, in seconds a day. The dashed line is the overall average. Tap a dot for details.</p>
+    </section>
+    <section class="card">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><h2 style="margin:0" id="logTitle">All checks</h2><button class="btn small ghost" type="button" id="copyLog">Copy as text</button></div>
+      <ul class="loglist" id="logBody"></ul>
+      <p class="empty" id="logEmpty">No checks yet.</p>
+      <p class="status" id="logMsg" role="status" aria-live="polite"></p>
+    </section>
+  </section>
+
+  <!-- MORE -->
+  <section class="view" id="v-more" hidden>
+    <section class="card">
+      <h2>Back up to OneDrive</h2>
+      <p>Your checks are kept on this phone, inside this app. Back them up now and then: tap the button, choose Save to Files (or OneDrive), and pick a OneDrive folder.</p>
+      <div class="actions" style="margin-top:6px"><button class="btn primary" type="button" id="backupBtn">Back up now</button><label class="btn"><input type="file" id="restoreFile" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px">Restore from a backup</label></div>
+      <p class="status" id="bMsg" role="status" aria-live="polite"></p>
+      <p class="fine" id="lastBackup"></p>
+      <p class="fine">Restoring adds any checks from the backup that aren't already here, so it never deletes anything. Use it on a new phone, or on a computer to look at your history there. If OneDrive doesn't appear when choosing a file, open the Files app, tap Browse, then the three dots, then Edit, and switch OneDrive on.</p>
+    </section>
+    <section class="card">
+      <h2>Your watches</h2>
+      <ul class="wlist" id="wList"></ul>
+      <form id="wForm">
+        <h3 id="wFormTitle">Add a watch</h3>
+        <div class="row">
+          <label class="fld"><span>Name</span><input id="wName" type="text" maxlength="60" required placeholder="e.g. Seiko 5"></label>
+          <label class="fld"><span>Movement (optional)</span><input id="wMove" type="text" maxlength="60" placeholder="e.g. Seiko 4R36"></label>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <label class="fld"><span>Factory spec from s/day</span><input id="wLo" type="number" step="1" placeholder="optional"></label>
+          <label class="fld"><span>to s/day</span><input id="wHi" type="number" step="1" placeholder="optional"></label>
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="submit" id="wSave">Add watch</button>
+          <button class="btn ghost" type="button" id="wCancel" hidden>Cancel</button>
+          <button class="btn danger" type="button" id="wDel" hidden>Remove this watch</button>
+        </div>
+        <p class="status" id="wMsg" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <section class="card">
+      <h2>How to use it</h2>
+      <ol class="steps">
+        <li><b>Night</b>, when you take the watch off: watch the second hand coming up to 12 and tap as it arrives. Check that On my wrist is chosen, pick how you'll store it tonight, Save, and lay it down that way.</li>
+        <li><b>Morning</b>, before you put it on: tap again. It asks how the watch was stored overnight, already filled in from last night. Save.</li>
+        <li>If a tap felt early or late, press Redo and tap at the next minute. Nothing is saved until you press Save, and Undo appears for a moment after saving.</li>
+        <li>Try each storage position for a few nights. History shows the gain or loss on your wrist and in each position, and suggests the best overnight position.</li>
+      </ol>
+      <p class="fine">Tap the same way every time and your reaction time cancels out. A minute is far too short to see a watch gaining or losing; the result comes from comparing checks hours apart. If you set the watch to the right time, tick "I've set the watch" on your next check. The clock is your phone's own, which sets itself from the network.</p>
+    </section>
+    <p class="fine" id="about">Watch Checker. Works offline once installed. Your data never leaves this device unless you back it up.</p>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="#check" id="t-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Check</a>
+  <a href="#history" id="t-history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>History</a>
+  <a href="#more" id="t-more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
+</nav>
+
+<script id="seed" type="application/json">{"v":1,"watches":[],"checks":[]}</script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const KEY = 'watchChecker.v1';
+  const MINUS = '−';
+  const CONDS = [['W', 'On my wrist', 'Worn'], ['FU', 'Face up', 'Face up'], ['FD', 'Face down', 'Face down'], ['CU', 'Side, crown up', 'Crown up'], ['CD', 'Side, crown down', 'Crown down'], ['MX', 'Mixed or other', 'Mixed']];
+  const STORE_POS = ['FU', 'FD', 'CU', 'CD'];
+  const NEXTS = [['FU', 'Face up'], ['FD', 'Face down'], ['CU', 'Side, crown up'], ['CD', 'Side, crown down'], ['NS', 'Not sure yet']];
+  const PHRASE = { FU: 'face up', FD: 'face down', CU: 'on its side, crown up', CD: 'on its side, crown down' };
+  const condShort = c => (CONDS.find(x => x[0] === c) || [c, 'Not recorded', 'Not recorded'])[2];
+  const klass = c => c === 'W' ? 'worn' : STORE_POS.includes(c) ? 'stored' : 'other';
+  const isEvening = t => { const h = new Date(t).getHours(); return h >= 15 || h < 3; };
+  const isMorning = t => { const h = new Date(t).getHours(); return h >= 3 && h < 12; };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const sgn = (r, d) => (r >= 0 ? '+' : MINUS) + Math.abs(r).toFixed(d == null ? 1 : d);
+  const pad = n => String(n).padStart(2, '0');
+  const hm = ms => { const d = new Date(ms); return (d.getHours() % 12 || 12) + ':' + pad(d.getMinutes()); };
+  const r1 = x => (Math.round(Math.abs(x) * 10 + 1e-9) / 10).toFixed(1);
+  const offText = o => Math.abs(o) < 0.2 ? 'right on time' : r1(o) + ' s ' + (o > 0 ? 'ahead' : 'behind');
+  const dur = s => { s = Math.abs(s); if (s < 60) return Math.round(s) + ' s'; const m = Math.floor(s / 60), r = Math.round(s - m * 60); return m + ' min' + (r ? ' ' + r + ' s' : ''); };
+  const span = d => { if (d * 24 >= 36) return d.toFixed(1) + ' days'; const mins = Math.round(d * 1440), H = Math.floor(mins / 60), M = mins % 60; return H ? H + ' h' + (M ? ' ' + M + ' min' : '') : M + ' min'; };
+  const whenText = ms => { const d = new Date(ms); return d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }); };
+  const dayText = ms => new Date(ms).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+  const gainText = df => (df >= 0 ? 'gained ' : 'lost ') + r1(df) + ' s';
+
+  /* ---------- storage ---------- */
+  let storageOk = true;
+  function load() {
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.checks) && Array.isArray(s.watches)) return s; } catch (e) { storageOk = false; }
+    return JSON.parse($('seed').textContent);
+  }
+  let data = load();
+  data.checks = data.checks || []; data.watches = data.watches || [];
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); storageOk = true; }
+    catch (e) { storageOk = false; }
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    return storageOk;
+  }
+  try { if (!localStorage.getItem(KEY)) save(); } catch (e) { storageOk = false; }
+
+  let wid = data.sel;
+  if (!data.watches.some(w => w.id === wid)) wid = data.watches[0] ? data.watches[0].id : null;
+  const watch = () => data.watches.find(w => w.id === wid) || data.watches[0] || { id: null, name: 'your watch', movement: '' };
+
+  function checksOf(id) {
+    const all = data.checks.filter(c => c.w === id).sort((a, b) => a.t - b.t);
+    const sid = all.length ? all[all.length - 1].s : null;
+    return { all, ser: all.filter(c => c.s === sid) };
+  }
+  function intervals(all) {
+    const out = [];
+    for (let i = 1; i < all.length; i++) {
+      const a = all[i - 1], b = all[i];
+      if (a.s !== b.s) continue;
+      const days = (b.t - a.t) / 864e5;
+      if (days > 0) out.push({ cond: b.cond || '', days, diff: b.off - a.off, from: a, to: b, rate: (b.off - a.off) / days });
+    }
+    return out;
+  }
+  function overallRate(all) { let d = 0, s = 0; for (const x of intervals(all)) { d += x.days; s += x.diff; } return d > 0 ? s / d : 0; }
+
+  /* ---------- tabs ---------- */
+  const VIEWS = ['check', 'history', 'more'];
+  function route() {
+    const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'check';
+    for (const n of VIEWS) { $('v-' + n).hidden = n !== v; const t = $('t-' + n); if (n === v) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); }
+    if (v === 'history') { renderHistory(); }
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route);
+
+  /* ---------- clock ---------- */
+  let rafId = 0;
+  function frame() {
+    rafId = 0;
+    const now = Date.now(), d = new Date(now), s = d.getSeconds(), ms = d.getMilliseconds();
+    $('cHM').textContent = (d.getHours() % 12 || 12) + ':' + pad(d.getMinutes());
+    $('cS').textContent = ':' + pad(s);
+    $('cT').textContent = '.' + Math.floor(ms / 100);
+    $('cFill').style.width = ((s + ms / 1000) / 60 * 100).toFixed(2) + '%';
+    $('cNext').textContent = 'Next whole minute in ' + (60 - s) + ' s';
+    if (!document.hidden && !$('v-check').hidden) rafId = requestAnimationFrame(frame);
+  }
+  const wake = () => { if (!rafId && !document.hidden && !$('v-check').hidden) rafId = requestAnimationFrame(frame); };
+  document.addEventListener('visibilitychange', wake);
+  window.addEventListener('hashchange', wake);
+
+  /* ---------- tapping ---------- */
+  let taps = [], shift = 0, cond = null, next = null, lastSaved = null;
+  function tapTime(e) {
+    const now = Date.now();
+    if (e && e.timeStamp > 0 && e.timeStamp <= performance.now() + 5) { const t = now - (performance.now() - e.timeStamp); if (Math.abs(t - now) < 1000) return t; }
+    return now;
+  }
+  function defaultCond(t) {
+    const h = new Date(t).getHours();
+    if (h >= 12 || h < 3) return 'W';
+    const all = checksOf(watch().id).all, last = all[all.length - 1];
+    if (last && STORE_POS.includes(last.next)) return last.next;
+    for (let i = all.length - 1; i >= 0; i--) if (STORE_POS.includes(all[i].cond)) return all[i].cond;
+    return 'FU';
+  }
+  function nightCounts() {
+    const iv = intervals(checksOf(watch().id).all);
+    return STORE_POS.map(k => ({ k, n: iv.filter(x => x.cond === k).length })).sort((a, b) => a.n - b.n || STORE_POS.indexOf(a.k) - STORE_POS.indexOf(b.k));
+  }
+  function onTap(e) {
+    const t = tapTime(e), btn = $('tapBtn');
+    btn.classList.remove('hit'); void btn.offsetWidth; btn.classList.add('hit');
+    const { all, ser } = checksOf(watch().id), prev = $('newRun').checked ? null : ser[ser.length - 1];
+    let ref = 0;
+    if (taps.length) ref = (taps[0].W - taps[0].t) / 1000;
+    else if (prev) ref = prev.off + overallRate(all) * (t - prev.t) / 864e5;
+    const base = Math.round(t / 60000) * 60000;
+    let W = base, bo = Infinity;
+    for (let k = -3; k <= 3; k++) { const w = base + k * 60000, d = Math.abs((w - t) / 1000 - ref); if (d < bo) { bo = d; W = w; } }
+    if (!taps.length) { cond = defaultCond(t); next = nightCounts()[0].k; }
+    taps.push({ t, W });
+    $('cMsg').textContent = '';
+    renderTap();
+  }
+  function tapStats() {
+    const offs = taps.map(x => (x.W + shift * 60000 - x.t) / 1000);
+    return { off: Math.round(offs.reduce((a, b) => a + b, 0) / offs.length * 100) / 100, t: taps.reduce((a, x) => a + x.t, 0) / taps.length, spread: Math.max(...offs) - Math.min(...offs), n: offs.length, lastW: taps[taps.length - 1].W + shift * 60000 };
+  }
+  function chipsHTML(list, name, sel) { return list.map(c => '<label class="chip"><input type="radio" name="' + name + '" value="' + c[0] + '"' + (c[0] === sel ? ' checked' : '') + '><span>' + c[1] + '</span></label>').join(''); }
+  function renderTap() {
+    $('tapRes').hidden = !taps.length;
+    if (!taps.length) return;
+    const st = tapStats(), { ser } = checksOf(watch().id), fresh = $('newRun').checked, prev = fresh ? null : ser[ser.length - 1];
+    $('tapOff').textContent = 'Your watch is ' + offText(st.off) + '.';
+    $('mShown').textContent = hm(st.lastW);
+    let info = st.n > 1 ? 'Average of ' + st.n + ' taps, which agreed within ' + st.spread.toFixed(2) + ' s. ' : '';
+    if (prev) {
+      const days = (st.t - prev.t) / 864e5, df = st.off - prev.off;
+      info += 'Since your last check (' + whenText(prev.t) + ', ' + span(Math.max(days, 1 / 1440)) + ' ago) it has ' + gainText(df) + (days >= 1 / 24 ? ', which is ' + sgn(df / days) + ' s a day.' : '.') + (days < 2 / 24 ? ' That is a short gap, so the daily figure is rough.' : '');
+    } else {
+      info += (fresh && ser.length ? 'This starts a new run. ' : 'This is your starting point. ') + 'Your next check will show how much it gained or lost.';
+      if (Math.abs(st.off) > 25) info += ' If the amount looks wrong, use the minute buttons to match what your watch showed.';
+    }
+    $('tapInfo').textContent = info;
+    $('condBox').hidden = !prev;
+    $('condQ').textContent = isMorning(st.t) ? 'How was the watch stored overnight?' : 'Since your last check, the watch was:';
+    $('chips').innerHTML = chipsHTML(CONDS, 'cond', cond);
+    const eve = isEvening(st.t);
+    $('nextBox').hidden = !eve;
+    if (eve) {
+      const nc = nightCounts(), sug = nc[0];
+      $('nextChips').innerHTML = chipsHTML(NEXTS, 'next', next);
+      $('nextHint').textContent = nc.every(x => x.n === 0) ? 'Suggestion: start with face up, then try each position for a few nights. Tomorrow morning it will ask you to confirm.' : 'Suggestion: ' + PHRASE[sug.k] + ', which has the fewest nights so far (' + sug.n + '). Tomorrow morning it will ask you to confirm.';
+    }
+  }
+  const tb = $('tapBtn');
+  tb.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); onTap(e); });
+  tb.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); onTap(e); } });
+  tb.addEventListener('click', e => e.preventDefault());
+  $('chips').addEventListener('change', e => { if (e.target.name === 'cond') cond = e.target.value; });
+  $('nextChips').addEventListener('change', e => { if (e.target.name === 'next') next = e.target.value; });
+  $('mMinus').addEventListener('click', () => { shift--; renderTap(); });
+  $('mPlus').addEventListener('click', () => { shift++; renderTap(); });
+  $('newRun').addEventListener('change', renderTap);
+  $('cRedo').addEventListener('click', () => { taps = []; shift = 0; renderTap(); $('cMsg').textContent = 'Cleared, nothing saved. Tap again as the second hand passes 12.'; });
+  $('cSave').addEventListener('click', () => {
+    if (!taps.length) return;
+    const st = tapStats(), w = watch(), { ser } = checksOf(w.id), fresh = $('newRun').checked || !ser.length, prev = fresh ? null : ser[ser.length - 1];
+    if (!w.id) { $('cMsg').textContent = 'Add your watch first: tap More, then Your watches.'; return; }
+    const chk = { id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), w: w.id, t: Math.round(st.t), off: Math.round(st.off * 100) / 100, n: st.n, s: fresh ? 'run' + Date.now().toString(36) : prev.s, cond: prev ? (cond || 'MX') : null };
+    if (isEvening(st.t) && STORE_POS.includes(next)) chk.next = next;
+    let msg = 'Saved: the watch was ' + offText(chk.off) + '.';
+    if (prev) { const days = (chk.t - prev.t) / 864e5, df = chk.off - prev.off; msg = 'Saved. ' + condShort(chk.cond) + ' for ' + span(days) + ': ' + gainText(df) + (days >= 1 / 24 ? ', ' + sgn(df / days) + ' s a day.' : '.'); }
+    if (chk.next) msg += ' Tonight: ' + PHRASE[chk.next] + '.';
+    data.checks.push(chk); data.lastChange = Date.now();
+    const ok = save();
+    taps = []; shift = 0; $('newRun').checked = false; lastSaved = chk.id;
+    renderAll();
+    const m = $('cMsg'); m.textContent = ok ? msg + ' ' : 'Could not save on this device. ';
+    if (ok) { const u = document.createElement('button'); u.type = 'button'; u.className = 'btn small ghost'; u.textContent = 'Undo'; u.addEventListener('click', () => { data.checks = data.checks.filter(c => c.id !== lastSaved); save(); renderAll(); m.textContent = 'Undone. Nothing was kept from that check.'; }); m.appendChild(u); }
+  });
+
+  /* ---------- summaries ---------- */
+  function groupsOf(iv) {
+    return CONDS.map(c => c[0]).concat(['']).map(k => {
+      const xs = iv.filter(x => x.cond === k); if (!xs.length) return null;
+      let d = 0, s = 0; for (const x of xs) { d += x.days; s += x.diff; }
+      return { k, n: xs.length, days: d, rate: s / d, err: 0.35 * Math.sqrt(xs.length) / d, hours: d * 24 / xs.length };
+    }).filter(Boolean);
+  }
+  function overallText(iv) {
+    let d = 0, s = 0; for (const x of iv) { d += x.days; s += x.diff; }
+    const r = s / d;
+    if (d < 0.25) return 'So far it has ' + gainText(s) + ' in ' + span(d) + '.';
+    return Math.abs(r) < 0.5 ? 'Overall it is keeping almost perfect time.' : 'Overall it ' + (r > 0 ? 'gains ' : 'loses ') + r1(r) + ' s a day, about ' + dur(r * 7) + ' a week.';
+  }
+  function tipText(groups) {
+    const gw = groups.find(g => g.k === 'W'), sp = groups.filter(g => STORE_POS.includes(g.k));
+    if (gw && sp.length >= 2) {
+      const hW = Math.min(20, Math.max(6, gw.hours));
+      const pred = sp.map(g => ({ g, p: (gw.rate * hW + g.rate * (24 - hW)) / 24 })).sort((a, b) => Math.abs(a.p) - Math.abs(b.p));
+      const best = pred[0], rates = sp.map(g => g.rate), spreadR = Math.max(...rates) - Math.min(...rates), errMax = Math.max(...sp.map(g => g.err));
+      return 'Worn about ' + Math.round(hW) + ' hours a day, storing it ' + PHRASE[best.g.k] + ' overnight should keep it closest to the right time: ' + (Math.abs(best.p) < 0.25 ? 'within a fraction of a second a day overall.' : 'about ' + sgn(best.p) + ' s a day overall.') + (spreadR < 2 * errMax ? ' The positions are still close together, so a few more nights will make this clearer.' : '');
+    }
+    if (sp.length === 1) return 'Try a different overnight position on other nights to compare.';
+    if (!gw) return 'Do a check when you take the watch off at night too, to see how it runs on your wrist.';
+    return 'Store it face up, face down, crown up or crown down on different nights to see which suits it best.';
+  }
+  function renderCheckSide() {
+    const w = watch(), { all } = checksOf(w.id), last = all[all.length - 1], iv = intervals(all);
+    $('lastChk').textContent = !w.id ? 'Start by adding your watch: tap More, then Your watches. On a new phone, use Restore from a backup instead.' : last ? 'Last saved check: ' + whenText(last.t) + ', ' + offText(last.off) + '.' + (last.next ? ' Stored tonight: ' + PHRASE[last.next] + '.' : '') : 'No checks saved for ' + (w.name || 'this watch') + ' yet.';
+    $('soFarTitle').textContent = 'So far: ' + (w.name || 'your watch');
+    $('soFar').textContent = iv.length ? overallText(iv) : all.length ? 'One check saved. Your first result comes with the next check.' : 'Make your first check tonight when you take the watch off.';
+    // backup reminder
+    const n = data.checks.length, lb = data.lastBackup || 0, changed = (data.lastChange || 0) > lb;
+    const due = n >= 4 && changed && (Date.now() - lb > 7 * 864e5);
+    $('backupTip').hidden = !due;
+    if (due) $('backupTipText').textContent = lb ? 'It has been more than a week since your last backup.' : 'You have ' + n + ' checks and no backup yet.';
+  }
+
+  /* ---------- history ---------- */
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  function niceStep(span, n) { const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw || 1))), m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
+  function renderHistory() {
+    const w = watch(), { all } = checksOf(w.id), iv = intervals(all), has = iv.length > 0;
+    $('hTitle').textContent = 'How the ' + (w.name || 'watch') + ' is running';
+    $('hEmpty').hidden = has;
+    for (const id of ['cardA', 'cardB', 'cardC']) $(id).hidden = !has;
+    if (has) {
+      let d = 0, s = 0; for (const x of iv) { d += x.days; s += x.diff; }
+      const r = s / d;
+      $('hHero').innerHTML = '<div class="hero"><span class="big">' + esc(sgn(r)) + '</span><span class="unit">s a day overall</span></div><p class="hero-sub">' + esc(overallText(iv)) + ' Based on ' + all.length + ' checks over ' + esc(span(d)) + '.</p>';
+      const groups = groupsOf(iv);
+      $('hTip').textContent = tipText(groups);
+      $('hFine').textContent = (w.spec ? 'Factory spec for the ' + (w.movement || w.name) + ': ' + sgn(w.spec[0], 0) + ' to ' + sgn(w.spec[1], 0) + ' s a day. ' : '') + 'The ± figures show how precise each result is; they shrink as more days and nights are added.';
+      renderBars(groups);
+    } else { $('hHero').innerHTML = ''; $('hTip').textContent = ''; $('hFine').textContent = ''; }
+    renderLog(all);
+    requestAnimationFrame(() => { drawA(); drawC(); });
+  }
+  function renderBars(groups) {
+    const M = Math.max(10, Math.ceil(Math.max(...groups.map(g => Math.abs(g.rate) + g.err)) / 5) * 5);
+    const unit = g => g.k === 'W' ? (g.n === 1 ? 'day' : 'days') : STORE_POS.includes(g.k) ? (g.n === 1 ? 'night' : 'nights') : (g.n === 1 ? 'period' : 'periods');
+    const pc = v => 50 + Math.max(-50, Math.min(50, v / M * 50));
+    $('barsB').innerHTML = groups.map(g => {
+      const a = pc(Math.min(0, g.rate)), b = pc(Math.max(0, g.rate)), e0 = pc(g.rate - g.err), e1 = pc(g.rate + g.err);
+      return '<div class="bar"><div class="lab">' + esc(condShort(g.k)) + '<small>' + g.n + ' ' + unit(g) + '</small></div><div class="trk"><div class="zero"></div><div class="fill" style="left:' + a.toFixed(2) + '%;width:' + Math.max(0.6, b - a).toFixed(2) + '%;background:var(--' + klass(g.k) + ')"></div><div class="whisk" style="left:' + e0.toFixed(2) + '%;width:' + (e1 - e0).toFixed(2) + '%"></div></div><div class="val">' + esc(sgn(g.rate)) + '<small>s/day ±' + esc(Math.max(0.1, g.err).toFixed(1)) + '</small></div></div>';
+    }).join('') + '<div class="axis"><span></span><div><span>' + sgn(-M, 0) + '</span><span>slower · 0 · faster</span><span>' + sgn(M, 0) + '</span></div><span></span></div>';
+  }
+  function axesY(y0, y1, Y, L, W, R, unit, narrow) {
+    let g = '';
+    const st = niceStep(y1 - y0, narrow ? 4 : 5);
+    for (let v = Math.ceil(y0 / st) * st; v <= y1 + 1e-9; v += st) {
+      const z = Math.abs(v) < 1e-9;
+      g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" style="stroke:var(--' + (z ? 'mute' : 'line') + ')" stroke-width="' + (z ? 1.2 : 1) + '"/>';
+      g += '<text x="' + (L - 6) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end" font-size="11" style="fill:var(--mute)">' + (z ? '0' : sgn(v, st < 1 ? 1 : 0)) + '</text>';
+    }
+    g += '<text x="2" y="11" font-size="11" style="fill:var(--mute)">' + unit + '</text>';
+    return g;
+  }
+  function axesX(t0, t1, X, H, B) {
+    let g = '';
+    const days = (t1 - t0) / 864e5, step = days <= 7 ? 1 : days <= 21 ? 3 : days <= 60 ? 7 : 14, d0 = new Date(t0); d0.setHours(0, 0, 0, 0);
+    let k = 0;
+    for (let d = new Date(d0); d.getTime() <= t1; d.setDate(d.getDate() + 1)) {
+      if (d.getTime() < t0 - 1) continue;
+      if (k++ % step) continue;
+      g += '<text x="' + X(d.getTime()).toFixed(1) + '" y="' + (H - B + 18) + '" text-anchor="middle" font-size="11" style="fill:var(--mute)">' + esc(dayText(d.getTime())) + '</text>';
+    }
+    return g;
+  }
+  function attachTip(fig, pts, html) {
+    const tip = fig.querySelector('.tipbox') || fig.appendChild(Object.assign(document.createElement('div'), { className: 'tipbox', hidden: true }));
+    const svg = fig.querySelector('svg');
+    const show = e => {
+      const r = svg.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      let best = null, bd = Infinity;
+      for (const p of pts) { const d = Math.hypot((p.x - x) * 1, (p.y - y) * 0.6); if (d < bd) { bd = d; best = p; } }
+      if (!best || bd > 60) { tip.hidden = true; mark.setAttribute('r', 0); return; }
+      tip.innerHTML = html(best.d); tip.hidden = false;
+      const tw = tip.offsetWidth, th = tip.offsetHeight;
+      tip.style.left = Math.max(0, Math.min(r.width - tw, best.x - tw / 2)) + 'px';
+      tip.style.top = Math.max(-8, best.y - th - 12) + 'px';
+      mark.setAttribute('cx', best.x); mark.setAttribute('cy', best.y); mark.setAttribute('r', 7);
+    };
+    const mark = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    mark.setAttribute('fill', 'none'); mark.setAttribute('stroke-width', '2'); mark.style.stroke = 'var(--ink)'; mark.setAttribute('r', 0);
+    svg.appendChild(mark);
+    svg.onpointerdown = show; svg.onpointermove = e => { if (e.pointerType === 'mouse') show(e); };
+    svg.onpointerleave = () => { tip.hidden = true; mark.setAttribute('r', 0); };
+  }
+  function drawA() {
+    const svg = $('svgA'), W = svg.clientWidth, H = svg.clientHeight;
+    const { all } = checksOf(watch().id);
+    if (!W || !H || all.length < 2 || $('v-history').hidden) return;
+    const narrow = W < 420, L = narrow ? 38 : 46, R = 10, T = 24, B = 26;
+    const t0 = all[0].t, t1 = all[all.length - 1].t;
+    let y0 = Math.min(0, ...all.map(c => c.off)), y1 = Math.max(0, ...all.map(c => c.off));
+    if (y1 - y0 < 4) { y1 += 2; y0 -= 2; }
+    const pad = (y1 - y0) * 0.08; y0 -= pad; y1 += pad;
+    const X = t => L + (t - t0) / Math.max(1, t1 - t0) * (W - L - R), Y = v => T + (y1 - v) / (y1 - y0) * (H - T - B);
+    let g = axesY(y0, y1, Y, L, W, R, 's', narrow) + axesX(t0, t1, X, H, B);
+    for (let i = 1; i < all.length; i++) {
+      const a = all[i - 1], b = all[i];
+      if (a.s !== b.s) { g += '<line x1="' + X(b.t).toFixed(1) + '" x2="' + X(b.t).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" style="stroke:var(--mute)" stroke-dasharray="3 4"/><text x="' + (X(b.t) + 4).toFixed(1) + '" y="' + (T + 10) + '" font-size="11" style="fill:var(--mute)">watch set</text>'; continue; }
+      g += '<line x1="' + X(a.t).toFixed(1) + '" y1="' + Y(a.off).toFixed(1) + '" x2="' + X(b.t).toFixed(1) + '" y2="' + Y(b.off).toFixed(1) + '" style="stroke:var(--' + klass(b.cond) + ')" stroke-width="2.5" stroke-linecap="round"/>';
+    }
+    const pts = all.map((c, i) => ({ x: X(c.t), y: Y(c.off), d: { c, p: i > 0 && all[i - 1].s === c.s ? all[i - 1] : null } }));
+    for (const p of pts) g += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4" style="fill:var(--ink);stroke:var(--card)" stroke-width="2"/>';
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.innerHTML = g;
+    attachTip($('figA'), pts, d => {
+      let s = '<b>' + esc(whenText(d.c.t)) + '</b><br>Watch was ' + esc(offText(d.c.off));
+      if (d.p) { const dd = (d.c.t - d.p.t) / 864e5, df = d.c.off - d.p.off; s += '<br>' + esc(condShort(d.c.cond)) + ' for ' + esc(span(dd)) + ': ' + esc(sgn(df)) + ' s (' + esc(sgn(df / dd)) + ' s/day)'; }
+      return s;
+    });
+  }
+  function drawC() {
+    const svg = $('svgC'), W = svg.clientWidth, H = svg.clientHeight;
+    const { all } = checksOf(watch().id), iv = intervals(all).filter(x => x.days >= 2 / 24);
+    if (!W || !H || !iv.length || $('v-history').hidden) return;
+    const narrow = W < 420, L = narrow ? 38 : 46, R = 12, T = 24, B = 26;
+    const t0 = Math.min(...iv.map(x => x.from.t)), t1 = Math.max(...iv.map(x => x.to.t));
+    let d = 0, s = 0; for (const x of iv) { d += x.days; s += x.diff; }
+    const avg = s / d;
+    let y0 = Math.min(0, avg, ...iv.map(x => x.rate)), y1 = Math.max(0, avg, ...iv.map(x => x.rate));
+    if (y1 - y0 < 6) { y1 += 3; y0 -= 3; }
+    const pad = (y1 - y0) * 0.1; y0 -= pad; y1 += pad;
+    const X = t => L + (t - t0) / Math.max(1, t1 - t0) * (W - L - R), Y = v => T + (y1 - v) / (y1 - y0) * (H - T - B);
+    let g = axesY(y0, y1, Y, L, W, R, 's/day', narrow) + axesX(t0, t1, X, H, B);
+    g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(avg).toFixed(1) + '" y2="' + Y(avg).toFixed(1) + '" style="stroke:var(--ink)" stroke-dasharray="5 4" opacity=".7"/>';
+    g += '<text x="' + (W - R) + '" y="' + (Y(avg) - 6).toFixed(1) + '" text-anchor="end" font-size="11" style="fill:var(--ink)">average ' + esc(sgn(avg)) + '</text>';
+    const pts = iv.map(x => ({ x: X((x.from.t + x.to.t) / 2), y: Y(x.rate), d: x }));
+    for (const p of pts) g += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="5" style="fill:var(--' + klass(p.d.cond) + ');stroke:var(--card)" stroke-width="2"/>';
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.innerHTML = g;
+    attachTip($('figC'), pts, x => '<b>' + esc(condShort(x.cond)) + '</b>, ' + esc(span(x.days)) + '<br>' + esc(whenText(x.from.t)) + ' to ' + esc(hm(x.to.t)) + '<br>' + esc(sgn(x.diff)) + ' s, so ' + esc(sgn(x.rate)) + ' s a day');
+  }
+  new ResizeObserver(() => { drawA(); drawC(); }).observe($('figA'));
+  new ResizeObserver(() => { drawC(); }).observe($('figC'));
+
+  let armed = null;
+  function renderLog(all) {
+    $('logTitle').textContent = 'All checks';
+    $('logEmpty').hidden = all.length > 0; $('logBody').hidden = !all.length;
+    $('logBody').innerHTML = all.slice().reverse().map(c => {
+      const i = all.indexOf(c), p = i > 0 && all[i - 1].s === c.s ? all[i - 1] : null;
+      let since = '<span class="fine">' + (i > 0 ? 'Watch set: new run' : 'Starting point') + '</span>';
+      if (p) { const d = (c.t - p.t) / 864e5, df = c.off - p.off; since = '<span class="sw" style="background:var(--' + klass(c.cond) + ')"></span><b>' + esc(condShort(c.cond)) + '</b> for ' + esc(span(d)) + ': ' + esc(sgn(df)) + ' s' + (d >= 1 / 24 ? ', <b>' + esc(sgn(df / d)) + ' s/day</b>' : ''); }
+      return '<li><div class="lr-when">' + esc(whenText(c.t)) + '</div><div class="lr-off">' + esc(offText(c.off)) + '</div><div class="lr-since">' + since + '</div><button class="btn small ghost" type="button" data-rm="' + esc(c.id) + '">Remove</button></li>';
+    }).join('');
+  }
+  $('logBody').addEventListener('click', e => {
+    const b = e.target.closest('[data-rm]'); if (!b) return;
+    if (armed !== b.dataset.rm) { armed = b.dataset.rm; b.textContent = 'Confirm'; return; }
+    const id = armed; armed = null;
+    data.checks = data.checks.filter(c => c.id !== id); data.lastChange = Date.now(); save(); renderAll(); renderHistory();
+    $('logMsg').textContent = 'Check removed.';
+  });
+  $('copyLog').addEventListener('click', async () => {
+    const { all } = checksOf(watch().id), lines = [watch().name + ': checks'];
+    all.forEach((c, i) => {
+      const p = i > 0 && all[i - 1].s === c.s ? all[i - 1] : null;
+      let l = whenText(c.t) + ': ' + offText(c.off);
+      if (p) { const d = (c.t - p.t) / 864e5, df = c.off - p.off; l += ' (' + condShort(c.cond) + ' ' + span(d) + ', ' + sgn(df) + ' s, ' + sgn(df / d) + ' s/day)'; }
+      lines.push(l);
+    });
+    try { await navigator.clipboard.writeText(lines.join('\n')); $('logMsg').textContent = 'Copied.'; } catch (e) { $('logMsg').textContent = 'Copying is not allowed here.'; }
+  });
+
+  /* ---------- backup and restore ---------- */
+  function backupBlob() {
+    return JSON.stringify({ app: 'watch-checker', v: 1, exported: new Date().toISOString(), watches: data.watches, checks: data.checks }, null, 1);
+  }
+  async function backup(msgEl) {
+    const d = new Date(), name = 'watch-checker-backup-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
+    const text = backupBlob();
+    let done = false;
+    try {
+      const file = new File([text], name, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); done = true; }
+    } catch (e) { if (e && e.name === 'AbortError') { msgEl.textContent = 'Backup cancelled.'; return; } }
+    if (!done) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name;
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); done = true;
+    }
+    data.lastBackup = Date.now(); save(); renderAll();
+    msgEl.textContent = 'Backup file ' + name + ' created. Make sure you saved it to OneDrive.';
+  }
+  $('backupBtn').addEventListener('click', () => backup($('bMsg')));
+  $('backupNow').addEventListener('click', () => backup($('backupTipText')));
+  $('restoreFile').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      if (!j || !Array.isArray(j.checks) || !Array.isArray(j.watches)) throw new Error('bad');
+      let nw = 0, nc = 0;
+      for (const w of j.watches) if (w && w.id && !data.watches.some(x => x.id === w.id)) { data.watches.push({ id: String(w.id), name: String(w.name || 'Watch'), movement: String(w.movement || ''), spec: Array.isArray(w.spec) ? w.spec.map(Number) : undefined }); nw++; }
+      for (const c of j.checks) if (c && c.id && typeof c.t === 'number' && typeof c.off === 'number' && !data.checks.some(x => x.id === c.id)) {
+        data.checks.push({ id: String(c.id), w: String(c.w), t: c.t, off: c.off, n: +c.n || 1, s: String(c.s || 'run'), cond: c.cond ? String(c.cond) : null, next: c.next ? String(c.next) : undefined }); nc++;
+      }
+      data.lastChange = Date.now(); save(); if (!wid && data.watches[0]) wid = data.watches[0].id; renderAll();
+      $('bMsg').textContent = 'Restored: ' + nc + ' check' + (nc === 1 ? '' : 's') + (nw ? ' and ' + nw + ' watch' + (nw === 1 ? '' : 'es') : '') + ' added. Anything already here was kept.';
+    } catch (err) { $('bMsg').textContent = 'That file is not a Watch Checker backup.'; }
+    e.target.value = '';
+  });
+
+  /* ---------- watches ---------- */
+  let editing = null;
+  function renderWatches() {
+    const sel = $('watchSel');
+    sel.innerHTML = data.watches.map(w => '<option value="' + esc(w.id) + '">' + esc(w.name) + '</option>').join('') || '<option value="">Add a watch (More)</option>';
+    if (wid) sel.value = wid;
+    $('wList').innerHTML = data.watches.map(x => '<li><div><b>' + esc(x.name) + '</b><span>' + esc([x.movement, x.spec ? 'spec ' + sgn(x.spec[0], 0) + ' to ' + sgn(x.spec[1], 0) + ' s/day' : ''].filter(Boolean).join(' · ') || ' ') + '</span></div><button class="btn small" type="button" data-edit="' + esc(x.id) + '">Edit</button></li>').join('');
+  }
+  function openForm(w) {
+    editing = w ? w.id : null;
+    $('wFormTitle').textContent = w ? 'Edit ' + w.name : 'Add a watch';
+    $('wSave').textContent = w ? 'Save changes' : 'Add watch';
+    $('wCancel').hidden = !w; $('wDel').hidden = !w; $('wDel').textContent = 'Remove this watch';
+    $('wName').value = w ? w.name : ''; $('wMove').value = w ? (w.movement || '') : '';
+    $('wLo').value = w && w.spec ? w.spec[0] : ''; $('wHi').value = w && w.spec ? w.spec[1] : '';
+    armed = null;
+  }
+  $('wList').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (!b) return; openForm(data.watches.find(w => w.id === b.dataset.edit)); $('wForm').scrollIntoView({ block: 'nearest' }); });
+  $('wCancel').addEventListener('click', () => openForm(null));
+  $('wDel').addEventListener('click', () => {
+    if (armed !== 'watch') { armed = 'watch'; $('wDel').textContent = 'Tap again to remove it and all its checks'; return; }
+    data.watches = data.watches.filter(w => w.id !== editing); data.checks = data.checks.filter(c => c.w !== editing); data.lastChange = Date.now();
+    if (wid === editing) wid = data.watches[0] ? data.watches[0].id : null;
+    data.sel = wid; save(); openForm(null); renderAll(); $('wMsg').textContent = 'Watch removed.';
+  });
+  $('wForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const lo = $('wLo').value, hi = $('wHi').value, old = data.watches.find(x => x.id === editing);
+    const w = Object.assign({}, old || {}, { id: editing || 'w' + Date.now().toString(36), name: $('wName').value.trim() || 'Watch', movement: $('wMove').value.trim() });
+    if (lo !== '' && hi !== '' && +lo < +hi) w.spec = [+lo, +hi]; else delete w.spec;
+    if (old) data.watches = data.watches.map(x => x.id === w.id ? w : x); else { data.watches.push(w); wid = w.id; data.sel = wid; }
+    data.lastChange = Date.now(); save(); $('wMsg').textContent = old ? 'Watch updated.' : 'Watch added and selected.'; openForm(null); renderAll();
+  });
+  $('watchSel').addEventListener('change', e => { wid = e.target.value; data.sel = wid; save(); taps = []; shift = 0; renderAll(); if (!$('v-history').hidden) renderHistory(); });
+
+  function renderAll() {
+    renderWatches(); renderTap(); renderCheckSide();
+    $('lastBackup').textContent = data.lastBackup ? 'Last backup: ' + whenText(data.lastBackup) + '.' : 'No backup yet.';
+    if (!$('v-history').hidden) renderHistory();
+  }
+
+  /* ---------- install hint ---------- */
+  const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  $('installTip').hidden = !(ios && !standalone) && storageOk;
+  if (!storageOk) $('installTip').textContent = 'This browser is not letting the app save anything. Open it from the Home Screen icon instead.';
+
+  renderAll(); openForm(null); route(); frame();
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
