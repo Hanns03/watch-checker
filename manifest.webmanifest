@@ -1,6 +1,7 @@
 {
-  "name": "Watch Checker",
-  "short_name": "Watch Checker",
+  "name": "My Watch",
+  "id": "/watch-checker/",
+  "short_name": "My Watch",
   "description": "Check how many seconds a day your mechanical watch gains or loses.",
   "start_url": "./",
   "scope": "./",
