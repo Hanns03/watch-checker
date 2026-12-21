@@ -153,6 +153,25 @@ ol.steps{padding-left:22px;margin:0 0 8px}ol.steps li{margin-bottom:6px}
 .tabs a svg{width:26px;height:26px}
 .tabs a[aria-current=page]{color:var(--acc)}
 .tabs a:focus-visible{outline:3px solid var(--acc)}
+/* tonight's position list (version 3.1): in the dark result panel and on the Tonight card */
+.tapres .plist{color-scheme:dark}
+.tapres .plist{margin:0 -8px}.tapres .why{margin:0 8px 4px}.tapres .popt{gap:6px 10px;padding:12px 10px}.tapres .popt .nm small{font-size:12.5px;letter-spacing:-.01em}
+.why{font-size:15px;margin:0 0 4px}
+.popt{position:relative;display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;margin-top:10px;color:var(--ink);cursor:pointer}
+.popt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.popt .rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--other)}
+.popt:has(input:checked){border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:light-dark(#e8f0fb,#1a2a3f)}
+.popt input:checked~.rd{border:7px solid var(--acc)}
+.popt:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
+.popt .nm{font-weight:600;font-size:16px;line-height:1.25}
+.popt small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.popt .fc{text-align:right;font-weight:700;font-size:16px;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bdg{display:inline-block;background:#1f7a4d;color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:2px 8px;margin-top:4px}
+.popt .trk{grid-column:1/-1;position:relative;height:16px;background:light-dark(#efeee9,#21252b);border-radius:6px}
+.popt .zero{position:absolute;top:-3px;bottom:-3px;left:50%;width:2px;background:var(--mute);opacity:.55}
+.popt .fill{position:absolute;top:3px;bottom:3px;border-radius:4px;background:var(--stored)}
+.popt .whisk{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--ink);opacity:.55}
+.paxis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);padding:6px 13px 0}
 @media (prefers-reduced-motion:reduce){.tap.hit{animation:none}}
 </style>
 </head>
@@ -190,7 +209,7 @@ ol.steps{padding-left:22px;margin:0 0 8px}ol.steps li{margin-bottom:6px}
           <button type="button" class="btn small ghost" id="mPlus" aria-label="One minute later">+</button>
         </div>
         <fieldset id="condBox"><legend id="condQ">Since your last check, the watch was:</legend><div class="chips" id="chips"></div></fieldset>
-        <fieldset id="nextBox"><legend>How will you store it tonight?</legend><div class="chips" id="nextChips"></div><p class="hint" id="nextHint"></p></fieldset>
+        <fieldset id="nextBox"><legend>How will you store it tonight?</legend><div class="plist" id="nextChips"></div></fieldset>
         <label class="chk"><input type="checkbox" id="newRun"> I've set the watch since the last check, so start a new run</label>
         <div class="actions">
           <button type="button" class="btn primary" id="cSave">Save</button>
@@ -198,6 +217,15 @@ ol.steps{padding-left:22px;margin:0 0 8px}ol.steps li{margin-bottom:6px}
         </div>
       </div>
       <p class="status" id="cMsg" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card" id="tonight" hidden>
+      <h2>Tonight</h2>
+      <p class="fine" id="tnNow"></p>
+      <div class="plist" id="tnList"></div>
+      <p class="fine" id="tnMoved" style="margin-top:12px" hidden></p>
+      <div class="actions" id="tnActions" hidden><button class="btn primary" type="button" id="tnSave">Save change</button><button class="btn ghost" type="button" id="tnCancel">Cancel</button></div>
+      <p class="status" id="tnMsg" role="status" aria-live="polite"></p>
     </section>
 
     <section class="card">
@@ -275,14 +303,15 @@ ol.steps{padding-left:22px;margin:0 0 8px}ol.steps li{margin-bottom:6px}
     <section class="card">
       <h2>How to use it</h2>
       <ol class="steps">
-        <li><b>Night</b>, when you take the watch off: watch the second hand coming up to 12 and tap as it arrives. Check that On my wrist is chosen, pick how you'll store it tonight, Save, and lay it down that way.</li>
+        <li><b>Night</b>, when you take the watch off: watch the second hand coming up to 12 and tap as it arrives. Check that On my wrist is chosen. The list shows where each position should leave the watch by morning, with one suggested. Keep it or tap another, Save, and lay the watch down that way.</li>
+        <li><b>Changed your mind</b> the same evening? On the Tonight card, tap another position, then Save change. If the watch has been lying there an hour or more, tap the round button instead so that time is counted properly.</li>
         <li><b>Morning</b>, before you put it on: tap again. It asks how the watch was stored overnight, already filled in from last night. Save.</li>
         <li>If a tap felt early or late, press Redo and tap at the next minute. Nothing is saved until you press Save, and Undo appears for a moment after saving.</li>
         <li>Try each storage position for a few nights. History shows the gain or loss on your wrist and in each position, and suggests the best overnight position.</li>
       </ol>
       <p class="fine">Tap the same way every time and your reaction time cancels out. A minute is far too short to see a watch gaining or losing; the result comes from comparing checks hours apart. If you set the watch to the right time, tick "I've set the watch" on your next check. The clock is your phone's own, which sets itself from the network.</p>
     </section>
-    <p class="fine" id="about">My Watch version 3.0, 19 Dec 2026. Works offline once installed. Your data never leaves this device unless you back it up.</p>
+    <p class="fine" id="about">My Watch version 3.1, 22 Dec 2026. Works offline once installed. Your data never leaves this device unless you back it up.</p>
   </section>
 </main>
 
@@ -301,7 +330,6 @@ ol.steps{padding-left:22px;margin:0 0 8px}ol.steps li{margin-bottom:6px}
   const MINUS = '−';
   const CONDS = [['W', 'On my wrist', 'Worn'], ['FU', 'Face up', 'Face up'], ['FD', 'Face down', 'Face down'], ['CU', 'Side, crown up', 'Crown up'], ['CD', 'Side, crown down', 'Crown down'], ['MX', 'Mixed or other', 'Mixed']];
   const STORE_POS = ['FU', 'FD', 'CU', 'CD'];
-  const NEXTS = [['FU', 'Face up'], ['FD', 'Face down'], ['CU', 'Side, crown up'], ['CD', 'Side, crown down'], ['NS', 'Not sure yet']];
   const PHRASE = { FU: 'face up', FD: 'face down', CU: 'on its side, crown up', CD: 'on its side, crown down' };
   const condShort = c => (CONDS.find(x => x[0] === c) || [c, 'Not recorded', 'Not recorded'])[2];
   const klass = c => c === 'W' ? 'worn' : STORE_POS.includes(c) ? 'stored' : 'other';
@@ -383,14 +411,21 @@ ol.steps{padding-left:22px;margin:0 0 8px}ol.steps li{margin-bottom:6px}
   window.addEventListener('hashchange', wake);
 
   /* ---------- tapping ---------- */
-  let taps = [], shift = 0, cond = null, next = null, lastSaved = null;
+  let taps = [], shift = 0, cond = null, next = null, nextAuto = false, tnPick = null, lastSaved = null;
   function tapTime(e) {
     const now = Date.now();
     if (e && e.timeStamp > 0 && e.timeStamp <= performance.now() + 5) { const t = now - (performance.now() - e.timeStamp); if (Math.abs(t - now) < 1000) return t; }
     return now;
   }
+  // The latest check, if it was made this same evening (so tonight's position can still be changed).
+  function tonightCheck(t) {
+    const all = checksOf(watch().id).all, last = all[all.length - 1];
+    return last && isEvening(last.t) && isEvening(t) && t - last.t >= 0 && t - last.t < 12 * 36e5 ? last : null;
+  }
   function defaultCond(t) {
-    const h = new Date(t).getHours();
+    const h = new Date(t).getHours(), tc = tonightCheck(t);
+    // Already put away tonight: the time since then was spent in the saved position, not on the wrist.
+    if (tc && STORE_POS.includes(tc.next)) { const lh = new Date(tc.t).getHours(); if (lh >= 19 || lh < 3 || t - tc.t < 72e5) return tc.next; }
     if (h >= 12 || h < 3) return 'W';
     const all = checksOf(watch().id).all, last = all[all.length - 1];
     if (last && STORE_POS.includes(last.next)) return last.next;
@@ -398,8 +433,54 @@ ol.steps{padding-left:22px;margin:0 0 8px}ol.steps li{margin-bottom:6px}
     return 'FU';
   }
   function nightCounts() {
-    const iv = intervals(checksOf(watch().id).all);
+    const iv = longOnly(intervals(checksOf(watch().id).all));
     return STORE_POS.map(k => ({ k, n: iv.filter(x => x.cond === k).length })).sort((a, b) => a.n - b.n || STORE_POS.indexOf(a.k) - STORE_POS.indexOf(b.k));
+  }
+  /* ---------- tonight's position: forecast and suggestion ---------- */
+  function hoursToMorning(t) {
+    const ms = intervals(checksOf(watch().id).all).filter(x => STORE_POS.includes(x.cond) && isMorning(x.to.t)).map(x => { const d = new Date(x.to.t); return d.getHours() * 60 + d.getMinutes(); }).sort((a, b) => a - b);
+    const m = ms.length ? ms[Math.floor(ms.length / 2)] : 420, d = new Date(t);
+    d.setHours(0, m, 0, 0); if (d.getTime() <= t) d.setDate(d.getDate() + 1);
+    return (d.getTime() - t) / 36e5;
+  }
+  function forecast(off, t) {
+    const H = hoursToMorning(t), groups = groupsOf(intervals(checksOf(watch().id).all));
+    const rows = STORE_POS.map(k => { const g = groups.find(x => x.k === k); return g ? { k, g, p: off + g.rate * H / 24, e: g.err * H / 24 } : { k }; });
+    const known = rows.filter(r => r.g).sort((a, b) => Math.abs(a.p) - Math.abs(b.p));
+    if (known.length < 2) {
+      const pick = nightCounts()[0].k;
+      return { rows, pick, badge: 'Try this tonight', why: '<b>' + esc(nm(pick)) + '</b> is worth trying tonight. The app can recommend a position once at least two have been tried.' };
+    }
+    const a = known[0], b = known[1], ahead = off > 0;
+    const close = Math.abs(b.p) - Math.abs(a.p) < Math.hypot(a.e, b.e);
+    let why = 'Your watch is ' + offText(off) + '. <b>' + esc(nm(a.k)) + '</b> ' + (Math.abs(off) >= 0.2 && a.g.rate * off < 0 ? (ahead ? 'loses' : 'gains') + ' time, so it should bring it closest to right by morning.' : 'should leave it closest to right by morning.');
+    if (close) why += ' ' + esc(nm(b.k)) + ' is too close to call, so either is fine.';
+    return { rows, pick: a.k, badge: 'Suggested tonight', why };
+  }
+  const nm = k => CONDS.find(c => c[0] === k)[1];
+  function posList(name, f, sel, withNS) {
+    const known = f.rows.filter(r => r.g);
+    const M = Math.max(10, Math.ceil(Math.max(0, ...known.map(r => Math.abs(r.g.rate) + r.g.err)) / 5) * 5), pc = v => 50 + Math.max(-50, Math.min(50, v / M * 50));
+    const row = (k, main, fc, bar) => '<label class="popt"><input type="radio" name="' + name + '" value="' + k + '"' + (k === sel ? ' checked' : '') + '><span class="rd"></span><span class="nm">' + main + '</span><span class="fc">' + fc + '</span>' + (bar || '') + '</label>';
+    return '<p class="why">' + f.why + '</p>' + f.rows.map(r => {
+      const b = k => k === f.pick ? '<span class="bdg">' + f.badge + '</span>' : '';
+      if (!r.g) return row(r.k, esc(nm(r.k)) + '<small>not tried yet</small>' + b(r.k), 'No forecast<small>needs a night</small>');
+      const g = r.g, x0 = pc(Math.min(0, g.rate)), x1 = pc(Math.max(0, g.rate)), e0 = pc(g.rate - g.err), e1 = pc(g.rate + g.err);
+      return row(r.k, esc(nm(r.k)) + '<small>' + g.n + (g.n === 1 ? ' night, ' : ' nights, ') + sgn(g.rate) + ' s/day ±' + Math.max(0.1, g.err).toFixed(1) + '</small>' + b(r.k), esc(offText(r.p)) + '<small>by morning</small>',
+        '<span class="trk"><span class="zero"></span><span class="fill" style="left:' + x0.toFixed(2) + '%;width:' + Math.max(0.6, x1 - x0).toFixed(2) + '%"></span><span class="whisk" style="left:' + e0.toFixed(2) + '%;width:' + (e1 - e0).toFixed(2) + '%"></span></span>');
+    }).join('') + (known.length ? '<div class="paxis"><span>' + sgn(-M, 0) + '</span><span>slower · 0 · faster (s/day)</span><span>' + sgn(M, 0) + '</span></div>' : '') + (withNS ? row('NS', 'Not sure yet', '') : '');
+  }
+  function renderTonight() {
+    const c = taps.length ? null : tonightCheck(Date.now());
+    $('tonight').hidden = !c;
+    if (!c) { tnPick = null; return; }
+    if (tnPick === c.next) tnPick = null;
+    $('tnNow').innerHTML = c.next ? 'Saved for tonight: <b>' + esc(nm(c.next)) + '</b>. Tap another row to change it.' : 'No position saved for tonight yet. Tap a row to choose one.';
+    $('tnList').innerHTML = posList('tn', forecast(c.off, c.t), tnPick || c.next, false);
+    $('tnActions').hidden = !tnPick;
+    const hrs = (Date.now() - c.t) / 36e5;
+    $('tnMoved').hidden = !(tnPick && c.next && hrs >= 1);
+    $('tnMoved').textContent = c.next ? 'If it has already been lying ' + PHRASE[c.next] + ' since ' + hm(c.t) + ', use the Tap button above instead of Save change. That way the time so far counts for the old position.' : '';
   }
   function onTap(e) {
     const t = tapTime(e), btn = $('tapBtn');
@@ -411,7 +492,11 @@ ol.steps{padding-left:22px;margin:0 0 8px}ol.steps li{margin-bottom:6px}
     const base = Math.round(t / 60000) * 60000;
     let W = base, bo = Infinity;
     for (let k = -3; k <= 3; k++) { const w = base + k * 60000, d = Math.abs((w - t) / 1000 - ref); if (d < bo) { bo = d; W = w; } }
-    if (!taps.length) { cond = defaultCond(t); next = nightCounts()[0].k; }
+    if (!taps.length) {
+      const tc = tonightCheck(t); cond = defaultCond(t);
+      // Keep a position already chosen this evening; otherwise start on the suggestion.
+      next = tnPick || (tc && tc.next) || null; nextAuto = !next; tnPick = null; $('tnMsg').textContent = '';
+    }
     taps.push({ t, W });
     $('cMsg').textContent = '';
     renderTap();
@@ -422,7 +507,7 @@ ol.steps{padding-left:22px;margin:0 0 8px}ol.steps li{margin-bottom:6px}
   }
   function chipsHTML(list, name, sel) { return list.map(c => '<label class="chip"><input type="radio" name="' + name + '" value="' + c[0] + '"' + (c[0] === sel ? ' checked' : '') + '><span>' + c[1] + '</span></label>').join(''); }
   function renderTap() {
-    $('tapRes').hidden = !taps.length;
+    $('tapRes').hidden = !taps.length; renderTonight();
     if (!taps.length) return;
     const st = tapStats(), { ser } = checksOf(watch().id), fresh = $('newRun').checked, prev = fresh ? null : ser[ser.length - 1];
     $('tapOff').textContent = 'Your watch is ' + offText(st.off) + '.';
@@ -442,9 +527,8 @@ ol.steps{padding-left:22px;margin:0 0 8px}ol.steps li{margin-bottom:6px}
     const eve = isEvening(st.t);
     $('nextBox').hidden = !eve;
     if (eve) {
-      const nc = nightCounts(), sug = nc[0];
-      $('nextChips').innerHTML = chipsHTML(NEXTS, 'next', next);
-      $('nextHint').textContent = nc.every(x => x.n === 0) ? 'Suggestion: start with face up, then try each position for a few nights. Tomorrow morning it will ask you to confirm.' : 'Suggestion: ' + PHRASE[sug.k] + ', which has the fewest nights so far (' + sug.n + '). Tomorrow morning it will ask you to confirm.';
+      const f = forecast(st.off, st.t); if (nextAuto) next = f.pick;
+      $('nextChips').innerHTML = posList('next', f, next, true);
     }
   }
   const tb = $('tapBtn');
@@ -452,7 +536,16 @@ ol.steps{padding-left:22px;margin:0 0 8px}ol.steps li{margin-bottom:6px}
   tb.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); onTap(e); } });
   tb.addEventListener('click', e => e.preventDefault());
   $('chips').addEventListener('change', e => { if (e.target.name === 'cond') cond = e.target.value; });
-  $('nextChips').addEventListener('change', e => { if (e.target.name === 'next') next = e.target.value; });
+  $('nextChips').addEventListener('change', e => { if (e.target.name === 'next') { next = e.target.value; nextAuto = false; } });
+  $('tnList').addEventListener('change', e => { tnPick = e.target.value; $('tnMsg').textContent = ''; renderTonight(); const r = $('tnList').querySelector('input:checked'); if (r) r.focus({ preventScroll: true }); });
+  $('tnCancel').addEventListener('click', () => { tnPick = null; renderTonight(); });
+  $('tnSave').addEventListener('click', () => {
+    const c = tonightCheck(Date.now()); if (!c || !tnPick) { renderTonight(); return; }
+    const k = tnPick; c.next = k; tnPick = null; data.lastChange = Date.now();
+    const ok = save(); renderAll(); $('cMsg').textContent = '';
+    $('tnMsg').textContent = ok ? 'Locked in: ' + nm(k).toLowerCase() + '. The morning check will ask you to confirm.' : 'Could not save on this device.';
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) renderTonight(); });
   $('mMinus').addEventListener('click', () => { shift--; renderTap(); });
   $('mPlus').addEventListener('click', () => { shift++; renderTap(); });
   $('newRun').addEventListener('change', renderTap);
@@ -475,7 +568,10 @@ ol.steps{padding-left:22px;margin:0 0 8px}ol.steps li{margin-bottom:6px}
   });
 
   /* ---------- summaries ---------- */
-  function groupsOf(iv) {
+  // Gaps under 2 hours are too short to give a daily rate, so they are left out of the per-position figures.
+  const longOnly = iv => iv.filter(x => x.days >= 2 / 24);
+  function groupsOf(ivAll) {
+    const iv = longOnly(ivAll);
     return CONDS.map(c => c[0]).concat(['']).map(k => {
       const xs = iv.filter(x => x.cond === k); if (!xs.length) return null;
       let d = 0, s = 0; for (const x of xs) { d += x.days; s += x.diff; }
@@ -494,7 +590,7 @@ ol.steps{padding-left:22px;margin:0 0 8px}ol.steps li{margin-bottom:6px}
       const hW = Math.min(20, Math.max(6, gw.hours));
       const pred = sp.map(g => ({ g, p: (gw.rate * hW + g.rate * (24 - hW)) / 24 })).sort((a, b) => Math.abs(a.p) - Math.abs(b.p));
       const best = pred[0], rates = sp.map(g => g.rate), spreadR = Math.max(...rates) - Math.min(...rates), errMax = Math.max(...sp.map(g => g.err));
-      return 'Worn about ' + Math.round(hW) + ' hours a day, storing it ' + PHRASE[best.g.k] + ' overnight should keep it closest to the right time: ' + (Math.abs(best.p) < 0.25 ? 'within a fraction of a second a day overall.' : 'about ' + sgn(best.p) + ' s a day overall.') + (spreadR < 2 * errMax ? ' The positions are still close together, so a few more nights will make this clearer.' : '');
+      return 'As a long-term habit: worn about ' + Math.round(hW) + ' hours a day, storing it ' + PHRASE[best.g.k] + ' overnight should keep it closest to the right time: ' + (Math.abs(best.p) < 0.25 ? 'within a fraction of a second a day overall.' : 'about ' + sgn(best.p) + ' s a day overall.') + (spreadR < 2 * errMax ? ' The positions are still close together, so a few more nights will make this clearer.' : '');
     }
     if (sp.length === 1) return 'Try a different overnight position on other nights to compare.';
     if (!gw) return 'Do a check when you take the watch off at night too, to see how it runs on your wrist.';
@@ -527,6 +623,7 @@ ol.steps{padding-left:22px;margin:0 0 8px}ol.steps li{margin-bottom:6px}
       const groups = groupsOf(iv);
       $('hTip').textContent = tipText(groups);
       $('hFine').textContent = (w.spec ? 'Factory spec for the ' + (w.movement || w.name) + ': ' + sgn(w.spec[0], 0) + ' to ' + sgn(w.spec[1], 0) + ' s a day. ' : '') + 'The ± figures show how precise each result is; they shrink as more days and nights are added.';
+      $('cardB').hidden = !groups.length;
       renderBars(groups);
     } else { $('hHero').innerHTML = ''; $('hTip').textContent = ''; $('hFine').textContent = ''; }
     renderLog(all);
@@ -730,7 +827,7 @@ ol.steps{padding-left:22px;margin:0 0 8px}ol.steps li{margin-bottom:6px}
     if (old) data.watches = data.watches.map(x => x.id === w.id ? w : x); else { data.watches.push(w); wid = w.id; data.sel = wid; }
     data.lastChange = Date.now(); save(); $('wMsg').textContent = old ? 'Watch updated.' : 'Watch added and selected.'; openForm(null); renderAll();
   });
-  $('watchSel').addEventListener('change', e => { wid = e.target.value; data.sel = wid; save(); taps = []; shift = 0; renderAll(); if (!$('v-history').hidden) renderHistory(); });
+  $('watchSel').addEventListener('change', e => { wid = e.target.value; data.sel = wid; save(); tnPick = null; $('tnMsg').textContent = ''; $('cMsg').textContent = ''; taps = []; shift = 0; renderAll(); if (!$('v-history').hidden) renderHistory(); });
 
   function renderAll() {
     renderWatches(); renderTap(); renderCheckSide();
